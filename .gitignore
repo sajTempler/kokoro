@@ -169,3 +169,8 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# Model weight artifacts
+*.onnx
+*.bin
+*.safetensors

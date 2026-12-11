@@ -118,6 +118,20 @@ dependencies:
       - misaki[en]
 ```
 
+### Apple Silicon (MLX)
+`kokoro/mlx_model.py` provides a standalone language-blind MLX inference backend (`KModelMLX`) with custom Metal kernels (fused `AdaIN1d + Snake1D` + radix-2 overlap-save FFT convolution via single Gauss 3-multiply `fp16` batched GEMMs, coalesced bidirectional LSTMs, and GEMM overlap-add lowerings for `ConvTranspose1d` and inverse STFT). ALBERT, duration LSTMs, `InstanceNorm` moments, `SineGen` phase accumulation, and STFT/iSTFT stay in `fp32` for exact duration parity, while decoder/generator convolutions and acoustic LSTM recurrent weights run in `fp16`.
+
+```python
+from kokoro.mlx_model import KModelMLX
+
+model = KModelMLX("kokoro-v1.0.onnx", voices_path="voices-v1.0.bin")
+audio = model(phonemes, ref_s="af_heart", speed=1.1)  # 24 kHz float32 numpy array
+```
+
+On first load, folded weights and embedded vocabulary metadata are extracted from `kokoro-v1.0.onnx` and atomically cached beside it as `kokoro-v1.0.mlx.safetensors` (rebuilt automatically when the source changes or the cache is corrupt). Binary checkpoints are excluded from git.
+
+Measured on an Apple M2 (`af_heart`, `speed=1.1`) vs CPU `onnxruntime` 1.32.0: **8.1×–11.1×** faster (`329 ms → 41 ms` for 15 phonemes; `1,560 ms → 140 ms` for 130 phonemes / 7.58 s audio, RTF `0.0185`), with 5/5 identical phoneme durations and `0.9987–0.9991` log-spectral cosine similarity.
+
 ### Acknowledgements
 - 🛠️ [@yl4579](https://huggingface.co/yl4579) for architecting StyleTTS 2.
 - 🏆 [@Pendrokar](https://huggingface.co/Pendrokar) for adding Kokoro as a contender in the TTS Spaces Arena.

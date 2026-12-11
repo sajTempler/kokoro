@@ -26,6 +26,11 @@ dependencies = [
     "transformers"
 ]
 
+[project.optional-dependencies]
+mlx = [
+    "mlx>=0.20.0; platform_machine == 'arm64' and sys_platform == 'darwin'"
+]
+
 [project.scripts]
 kokoro = "kokoro.__main__:main"
 
